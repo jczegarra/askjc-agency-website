@@ -34,6 +34,7 @@ export async function onRequestPost({ request, env }) {
 
   let saved = false;
   let mailed = false;
+  let mailInfo = "";
 
   if (env.DB) {
     try {
@@ -86,13 +87,15 @@ export async function onRequestPost({ request, env }) {
       const body = await r.text();
       console.log("FormSubmit", r.status, body.slice(0, 300));
       mailed = r.ok;
+      mailInfo = r.status + " " + body.replace(/[^A-Za-z0-9 .,:]/g, " ").slice(0, 160);
     } catch (e) {
       console.log("FormSubmit error", e && e.message);
+      mailInfo = "error " + String(e && e.message).slice(0, 120);
     }
   }
 
   if (!saved && !mailed) return json({ ok: false, error: "not delivered" }, 500);
-  return json({ ok: true, saved, mailed });
+  return json({ ok: true, saved, mailed, mailInfo });
 }
 
 function json(obj, status = 200) {
