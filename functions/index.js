@@ -1,6 +1,6 @@
 // Recibe los formularios del sitio (POST a "/") en Cloudflare Pages.
-// Guarda una copia en D1 (binding DB) y avisa por correo con FormSubmit.
-// El correo de destino va en la variable de entorno FORM_TO (no en el código).
+// Guarda una copia en D1 (binding DB) y avisa por correo con el correo de Cloudflare,
+// a través del Worker askjc-web-leads (Service binding MAILER), que envía a info@askjc.agency.
 // Probado primero en la vista previa de la rama "cloudflare" en pages.dev.
 
 const FORMS = ["cuestionario-proyecto", "project-questionnaire"];
@@ -34,7 +34,7 @@ export async function onRequestPost({ request, env }) {
 
   let saved = false;
   let mailed = false;
-  let mailInfo = "";
+  let mailError = "";
 
   if (env.DB) {
     try {
@@ -60,42 +60,38 @@ export async function onRequestPost({ request, env }) {
     }
   }
 
-  if (env.FORM_TO) {
+  if (env.MAILER) {
     try {
-      const origin = new URL(request.url).origin;
-      const r = await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(env.FORM_TO), {
+      const r = await env.MAILER.fetch("https://askjc-web-leads/send", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          Origin: origin,
-          Referer: request.headers.get("referer") || origin + "/",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          _subject: "Nuevo formulario askjc.agency: " + lead.negocio,
-          _template: "table",
-          _captcha: "false",
-          Formulario: form,
-          Nombre: lead.nombre,
-          Negocio: lead.negocio,
-          Servicio: lead.servicio,
-          "Meta principal": lead["meta-principal"],
-          Presupuesto: lead.presupuesto,
-          Contacto: lead.contacto,
+          subject: "Nuevo formulario askjc.agency: " + lead.negocio,
+          replyTo: lead.contacto,
+          fields: {
+            Formulario: form,
+            Nombre: lead.nombre,
+            Negocio: lead.negocio,
+            Servicio: lead.servicio,
+            "Meta principal": lead["meta-principal"],
+            Presupuesto: lead.presupuesto,
+            Contacto: lead.contacto,
+          },
         }),
       });
-      const body = await r.text();
-      console.log("FormSubmit", r.status, body.slice(0, 300));
       mailed = r.ok;
-      mailInfo = r.status + " " + body.replace(/[^A-Za-z0-9 .,:]/g, " ").slice(0, 160);
+      if (!r.ok) {
+        mailError = "mailer " + r.status;
+        console.log("Mailer", r.status, (await r.text()).slice(0, 300));
+      }
     } catch (e) {
-      console.log("FormSubmit error", e && e.message);
-      mailInfo = "error " + String(e && e.message).slice(0, 120);
+      mailError = "mailer error";
+      console.log("Mailer error", e && e.message);
     }
   }
 
   if (!saved && !mailed) return json({ ok: false, error: "not delivered" }, 500);
-  return json({ ok: true, saved, mailed, mailInfo });
+  return json(mailError ? { ok: true, saved, mailed, mailError } : { ok: true, saved, mailed });
 }
 
 function json(obj, status = 200) {
