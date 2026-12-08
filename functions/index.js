@@ -1,7 +1,7 @@
 // Recibe los formularios del sitio (POST a "/") en Cloudflare Pages.
 // Guarda una copia en D1 (binding DB) y avisa por correo con el correo de Cloudflare,
 // a través del Worker askjc-web-leads (Service binding MAILER), que envía a info@askjc.agency.
-// Probado primero en la vista previa de la rama "cloudflare" en pages.dev.
+// La rama "cloudflare" es la de producción en Cloudflare Pages (askjc.agency y www).
 
 const FORMS = ["cuestionario-proyecto", "project-questionnaire"];
 const FIELDS = ["nombre", "negocio", "servicio", "meta-principal", "presupuesto", "contacto"];
