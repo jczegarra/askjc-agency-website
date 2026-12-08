@@ -1,6 +1,7 @@
 // Recibe los formularios del sitio (POST a "/") en Cloudflare Pages.
 // Guarda una copia en D1 (binding DB) y avisa por correo con FormSubmit.
 // El correo de destino va en la variable de entorno FORM_TO (no en el código).
+// Probado primero en la vista previa de la rama "cloudflare" en pages.dev.
 
 const FORMS = ["cuestionario-proyecto", "project-questionnaire"];
 const FIELDS = ["nombre", "negocio", "servicio", "meta-principal", "presupuesto", "contacto"];
